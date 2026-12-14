@@ -102,7 +102,44 @@ func TestProcessQuery(t *testing.T) {
 		})
 		assert.NoError(t, err)
 		expectedResponse := backend.ErrDataResponseWithSource(400, backend.ErrorSourceDownstream, "no query target found")
+		assert.Len(t, rsp.Responses, 2)
 		assert.Equal(t, expectedResponse, rsp.Responses["A"])
+		assert.Equal(t, expectedResponse, rsp.Responses["B"])
+	})
+
+	t.Run("QueryData with no valid queries attributes error to each query refId without hardcoding A", func(t *testing.T) {
+		queries := []backend.DataQuery{
+			{
+				RefID: "B",
+				JSON: []byte(`{
+					"query": "app.grafana.*.dashboards.views.1M.count"
+				}`),
+			},
+			{
+				RefID: "C",
+				JSON: []byte(`{
+					"query": "app.grafana.*.dashboards.views.1M.count"
+				}`),
+			},
+		}
+
+		service := ProvideService(httpclient.NewProvider(), noop.NewTracerProvider().Tracer("graphite-tests"))
+
+		rsp, err := service.QueryData(context.Background(), &backend.QueryDataRequest{
+			PluginContext: backend.PluginContext{
+				DataSourceInstanceSettings: &backend.DataSourceInstanceSettings{
+					ID:  0,
+					URL: "http://localhost",
+				},
+			},
+			Queries: queries,
+		})
+		assert.NoError(t, err)
+		expectedResponse := backend.ErrDataResponseWithSource(400, backend.ErrorSourceDownstream, "no query target found")
+		assert.Len(t, rsp.Responses, 2)
+		assert.NotContains(t, rsp.Responses, "A")
+		assert.Equal(t, expectedResponse, rsp.Responses["B"])
+		assert.Equal(t, expectedResponse, rsp.Responses["C"])
 	})
 
 	t.Run("QueryData with no queries returns an error", func(t *testing.T) {
