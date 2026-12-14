@@ -62,7 +62,9 @@ func (s *Service) RunQuery(ctx context.Context, req *backend.QueryDataRequest, d
 			// marking this downstream error as it is a user error, but arguably this is a plugin error
 			// since the plugin should have frontend validation that prevents us from getting into this state
 			missingQueryResponse := backend.ErrDataResponseWithSource(400, backend.ErrorSourceDownstream, "no query target found")
-			result.Responses["A"] = missingQueryResponse
+			for _, query := range req.Queries {
+				result.Responses[query.RefID] = missingQueryResponse
+			}
 			return result, nil
 		}
 	}
